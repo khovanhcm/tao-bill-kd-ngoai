@@ -131,6 +131,7 @@ td input.ed{width:80px}td input.miss{border-color:var(--red)}
   <div class="stats" id="stats"></div>
   <div class="bar">
     <button class="btn y" id="exp" disabled>Xuất file Excel import</button>
+    <button class="btn" id="run" disabled hidden>Tạo bill trên Logistic</button>
     <span id="msg"></span>
   </div>
   <div class="tbl"><table>
@@ -139,19 +140,27 @@ td input.ed{width:80px}td input.miss{border-color:var(--red)}
   </table></div>
 </section>
 <section class="card">
-  <h2>4. Tạo bill trên Logistic</h2>
+  <h2>4. Tạo bill tự động trên Logistic</h2>
+  <div class="kttbox">
+    <strong>Cài 1 lần trên mỗi máy:</strong> kéo nút này lên thanh bookmark của Chrome/Edge (bấm Ctrl+Shift+B nếu chưa thấy thanh bookmark):
+    <a class="bm" id="bm" href="#">⚡ Tạo Bill KD</a>
+  </div>
   <ol class="steps">
-    <li>Bấm <b>Xuất file Excel import</b> ở bước 3 (file tải về máy).</li>
-    <li>Mở trang <a href="https://logistic.thegioididong.com/TranportVoucher/TransportShipping" target="_blank" rel="noopener">Quản lý chứng từ vận chuyển (TransportShipping)</a> và đăng nhập.</li>
-    <li>Bấm <b>Tạo mới → Import Excel → Import trực tiếp</b> (file lớn chọn <b>Import chạy nền</b>).</li>
-    <li>Chọn file vừa xuất → <b>Upload File</b>. Kiểm tra popup: <i>Tổng số dòng</i> phải bằng số bill trên trang này, <i>Tạo thất bại</i> = 0.</li>
+    <li>Mở <a href="https://logistic.thegioididong.com/TranportVoucher/TransportShipping" target="_blank" rel="noopener">Quản lý chứng từ vận chuyển (TransportShipping)</a> và <b>đăng nhập</b>.</li>
+    <li>Trên trang đó bấm bookmark <b>⚡ Tạo Bill KD</b> → cửa sổ này mở ra, báo "Đã kết nối Logistic".</li>
+    <li>Import file Excel, chọn KTT → bấm <b>Tạo bill trên Logistic</b>. Trang tự kiểm tra số dòng, import, đọc kết quả và bấm <b>Tải file PDF chứng từ</b>.</li>
   </ol>
-  <div class="bar"><strong>Lịch sử xuất file (trên máy này)</strong><button class="btn g" id="hClr" type="button">Xoá lịch sử</button></div>
+  <div id="conn" class="hint">Chưa kết nối Logistic (mở trang này bằng bookmark từ tab Logistic). Vẫn có thể bấm "Xuất file Excel import" để import tay.</div>
+  <div id="runMsg"></div>
+  <div class="bar" style="margin-top:12px"><strong>Lịch sử (trên máy này)</strong><button class="btn g" id="hClr" type="button">Xoá lịch sử</button></div>
   <div class="tbl"><table>
-    <thead><tr><th>Thời gian</th><th>Tên file</th><th>Số bill</th><th>KTT phát cuối</th></tr></thead>
-    <tbody id="hTb"><tr><td colspan="4" class="empty">Chưa xuất file nào.</td></tr></tbody>
+    <thead><tr><th>Thời gian</th><th>Tên file</th><th>Số bill</th><th>KTT phát cuối</th><th>Kết quả Logistic</th></tr></thead>
+    <tbody id="hTb"><tr><td colspan="5" class="empty">Chưa có lần nào.</td></tr></tbody>
   </table></div>
 </section>
+<style>.bm{display:inline-block;margin:6px 0 0 6px;padding:8px 16px;border-radius:8px;background:#f7c600;color:#13306b!important;font-weight:bold;text-decoration:none;cursor:grab}
+#runMsg{margin-top:10px;font-weight:bold;white-space:pre-line}#runMsg.err{color:var(--red)}#runMsg.ok{color:var(--green)}#conn.ok{color:var(--green);font-weight:bold}
+.errlist{font-weight:normal;font-size:14px;margin:6px 0 0;padding-left:20px;color:var(--ink)}</style>
 <section class="card">
   <h2>5. Dữ liệu nguồn</h2>
   <p class="hint">Trang đã có sẵn bảng Tuyến KTT (bản lưu 04/12/2026). Khi dữ liệu thay đổi, tải file mới lên đây — trang sẽ nhớ trên máy này.</p>
@@ -323,9 +332,9 @@ function render(keepKtt){
   const khoN=new Set(bs.map(b=>b.kho)).size,sp=bs.reduce((a,b)=>a+b.sl,0);
   const st=[[bs.length,'Bill (theo PO)'],[khoN,'Kho nhận'],[sp,'Tổng sản phẩm'],[noKtt,'Chưa có KTT phát cuối',noKtt],[noW,'Bill thiếu trọng lượng',noW],[multi,'PO nhiều kho nhận',multi]];
   $('stats').innerHTML=st.map(([n,l,w])=>`<div class="stat${w?' w':''}"><div class="n">${n.toLocaleString('vi-VN')}</div><div class="l">${l}</div></div>`).join('');
-  if(!bs.length){$('tb').innerHTML=`<tr><td colspan="13" class="empty">${all.length?'Chưa chọn KTT phát cuối nào.':'Không có dòng dữ liệu hợp lệ.'}</td></tr>`;$('exp').disabled=true;setMsg('');return}
+  if(!bs.length){$('tb').innerHTML=`<tr><td colspan="13" class="empty">${all.length?'Chưa chọn KTT phát cuối nào.':'Không có dòng dữ liệu hợp lệ.'}</td></tr>`;$('exp').disabled=true;$('run').disabled=true;setMsg('');return}
   $('tb').innerHTML=bs.map((b,i)=>`<tr class="${!b.ktt||b.multiKho?'bad':''}"><td class="num">${i+1}</td><td>${esc(b.po)}</td><td>${esc(b.hd)}</td><td>${esc(b.tinh)||'<b>?</b>'}</td><td>${esc(b.kho)}</td><td>${esc(b.shop)}</td><td class="num">${b.sl}</td>${['w','dai','rong','cao'].map(k=>`<td><input class="ed${b[k]===''&&k==='w'?' miss':''}" type="number" min="0" step="any" data-po="${esc(b.po)}" data-f="${k}" value="${b[k]}" aria-label="${k} ${esc(b.po)}"></td>`).join('')}<td>${esc(b.ktt)||'<b>Không có</b>'}</td><td>${esc(b.note)}</td></tr>`).join('');
-  $('exp').disabled=false;
+  $('exp').disabled=false;$('run').disabled=!linked;
   const warn=[];if(noW)warn.push(noW+' bill thiếu trọng lượng (để trống)');if(noKtt)warn.push(noKtt+' bill chưa map được KTT');
   setMsg(`Sẵn sàng xuất ${bs.length}/${all.length} bill theo KTT đã chọn`+(warn.length?' — lưu ý: '+warn.join('; '):''),warn.length?'':'ok');
 }
@@ -364,12 +373,56 @@ $('exp').addEventListener('click',()=>{
   const url=URL.createObjectURL(new Blob([f.out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   const a=document.createElement('a');a.href=url;a.download=f.fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
   setMsg(`Đã xuất ${f.pk.length} bill (${f.ks.length} KTT) → ${f.fn}`,'ok');
-  const h=hist();h.unshift({t:f.when,fn:f.fn,n:f.pk.length,k:f.ks.join('; ')});store.set('hist',JSON.stringify(h.slice(0,50)));showHist();
+  addHist({t:f.when,fn:f.fn,n:f.pk.length,k:f.ks.join('; ')});
 });
 function hist(){try{return JSON.parse(store.get('hist')||'[]')}catch(e){return []}}
-function showHist(){const h=hist();$('hTb').innerHTML=h.length?h.map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.fn)}</td><td class="num">${r.n}</td><td>${esc(r.k)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Chưa xuất file nào.</td></tr>'}
+function showHist(){const h=hist();$('hTb').innerHTML=h.length?h.map(r=>`<tr class="${r.bad?'bad':''}"><td>${esc(r.t)}</td><td>${esc(r.fn)}</td><td class="num">${r.n}</td><td>${esc(r.k)}</td><td>${esc(r.res||'Xuất file (import tay)')}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Chưa có lần nào.</td></tr>'}
+function addHist(o){const h=hist();h.unshift(o);store.set('hist',JSON.stringify(h.slice(0,50)));showHist()}
 $('hClr').addEventListener('click',()=>{store.del('hist');showHist()});
 showHist();
+
+// ---- tự động trên Logistic (qua bookmark) ----
+const TOOL_URL='https://khovanhcm.github.io/tao-bill-kd-ngoai/';
+const LOGI_ORIGIN='https://logistic.thegioididong.com';
+$('bm').href="javascript:(function(){var u='"+TOOL_URL+"';if(!/logistic\\.thegioididong\\.com$/.test(location.hostname)){alert('Hãy mở trang Logistic (TransportShipping), đăng nhập rồi bấm lại bookmark này.');return}window.open(u+'?from=logistic','bkd_tool','width=1280,height=900');var s=document.createElement('script');s.src=u+'bkd-logistic.js?v='+Date.now();document.body.appendChild(s)})()";
+$('bm').addEventListener('click',e=>{e.preventDefault();alert('Kéo nút này lên thanh bookmark, rồi bấm nó khi đang ở trang Logistic.')});
+let linked=false,running=null;
+const logi=()=>{try{return window.opener&&!window.opener.closed?window.opener:null}catch(e){return null}};
+function setRun(t,c,html){const m=$('runMsg');m.className=c||'';if(html)m.innerHTML=html;else m.textContent=t}
+function hello(){const w=logi();if(!w||linked)return;try{w.postMessage({type:'bkd-hello'},LOGI_ORIGIN)}catch(e){}}
+if(logi()){let n=0;const iv=setInterval(()=>{if(linked||++n>40){clearInterval(iv);if(!linked)$('conn').textContent='Chưa nhận được phản hồi từ tab Logistic. Bấm lại bookmark trên trang Logistic.'}else hello()},500);hello()}
+function verifyRows(out,n){const wb=XLSX.read(out,{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}).slice(1).filter(r=>r.some(x=>String(x).trim()!==''));return rows.length===n?null:`File có ${rows.length} dòng, khác ${n} bill`}
+async function sendToLogistic(f){
+  const w=logi();if(!w||!linked){setRun('Chưa kết nối Logistic. Mở trang này bằng bookmark từ tab Logistic.','err');return}
+  const bad=verifyRows(f.out,f.pk.length);if(bad){setRun('Dừng: '+bad+'. Chưa gửi gì lên Logistic.','err');return}
+  const runId='BKD-'+f.fn.replace(/\D/g,'').slice(-14);
+  running={runId,f};$('run').disabled=true;$('exp').disabled=true;
+  setRun(`Đã kiểm tra: file đủ ${f.pk.length} dòng = ${f.pk.length} bill. Đang gửi sang Logistic…`);
+  const bytes=f.out instanceof ArrayBuffer?f.out:new Uint8Array(f.out).buffer;
+  w.postMessage({type:'bkd-run',runId,fileName:f.fn,billCount:f.pk.length,bytes},LOGI_ORIGIN);
+}
+window.__bkdSendRaw=(bytes,fileName,billCount)=>{const w=logi();running={runId:'TEST-'+Date.now(),f:{fn:fileName,pk:{length:billCount},ks:['(test)'],when:new Date().toLocaleString('vi-VN')}};w.postMessage({type:'bkd-run',runId:running.runId,fileName,billCount,bytes},LOGI_ORIGIN)};
+window.addEventListener('message',ev=>{
+  if(ev.origin!==LOGI_ORIGIN||!ev.data||typeof ev.data!=='object')return;const d=ev.data;
+  if(d.type==='bkd-ready'){linked=true;$('conn').className=d.page?'ok':'';$('conn').textContent=d.page?'✓ Đã kết nối Logistic'+(d.user?' ('+d.user.trim()+')':'')+'. Bấm "Tạo bill trên Logistic" để tạo tự động.':'Đã kết nối nhưng tab Logistic không ở trang TransportShipping.';$('run').hidden=false;$('run').disabled=!(picked().length&&d.page);return}
+  if(!running||d.runId!==running.runId)return;
+  if(d.type==='bkd-progress'){setRun(d.text);return}
+  if(d.type==='bkd-warning'){setRun('⚠ Logistic hiện cảnh báo PO 561. Sang tab Logistic xem và bấm "Tạo bill" hoặc "Huỷ và sửa file". Trang này chờ kết quả…','err');return}
+  if(d.type==='bkd-result'){
+    const f=running.f;running=null;$('exp').disabled=false;$('run').disabled=!picked().length;
+    if(d.error){setRun('Lỗi: '+d.error,'err');addHist({t:f.when,fn:f.fn,n:f.pk.length,k:f.ks.join('; '),res:'Lỗi: '+d.error,bad:1});return}
+    const sum=`Tổng ${d.total} · Thành công ${d.ok} · Thất bại ${d.fail}`+(d.matched?'':` · ⚠ Logistic đọc ${d.total} dòng, gửi ${f.pk.length} bill`);
+    const errs=(d.errors||[]).length?`<ol class="errlist">${d.errors.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`+(d.errorCount>d.errors.length?`<div class="hint">… còn ${d.errorCount-d.errors.length} dòng lỗi khác, xem trên Logistic.</div>`:''):'';
+    setRun('',d.ok>0&&!d.fail?'ok':'err',`${d.ok>0&&!d.fail?'✓ Tạo bill xong':'Kết quả'}: ${esc(sum)}<br>${esc(d.message||'')}${d.message?'<br>':''}${esc(d.pdf||'')}${errs}`);
+    addHist({t:f.when,fn:f.fn,n:f.pk.length,k:f.ks.join('; '),res:sum,bad:!(d.ok>0&&!d.fail)});
+  }
+});
+$('run').addEventListener('click',()=>{
+  const pk=picked();if(!pk.length)return;
+  const ks=[...new Set(pk.map(kttName))];
+  if(!confirm(`Tạo ${pk.length} bill trên Logistic cho ${ks.length} KTT:\n${ks.join('\n')}\n\nBill đã tạo không tự huỷ được. Tiếp tục?`))return;
+  const f=makeFile();if(f)sendToLogistic(f);
+});
 }
 </script>
 </body>
