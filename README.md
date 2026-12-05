@@ -8,8 +8,11 @@ Import file Excel của đối tác → xuất file bill đúng mẫu import h�
 2. Nhập Mã số nhân viên + SĐT (trang tự nhớ trên máy).
 3. Kéo thả file Excel đối tác (tự nhận cột PO / Mã PO / Số PO…, Số hóa đơn, SL, Mã kho, Mã SP, Trọng lượng…).
 4. Chọn KTT phát cuối, gán trọng lượng/kích thước nếu thiếu → **Xuất file Excel import**.
-5. Trên Logistic: TransportShipping → Tạo mới → Import Excel → Import trực tiếp → chọn file → Upload File.
-   Kiểm tra popup: Tổng số dòng = số bill, Tạo thất bại = 0.
+5. Tạo bill tự động (khuyên dùng):
+   - Cài 1 lần: kéo nút "⚡ Tạo Bill KD" (mục 4 trên trang) lên thanh bookmark.
+   - Mở Logistic → TransportShipping, đăng nhập → bấm bookmark → trang tạo bill mở dạng khung nổi trên Logistic.
+   - Import file, chọn KTT → "Tạo bill trên Logistic": tự kiểm tra số dòng, Import file → Upload → đọc kết quả → bấm "Tải file PDF chứng từ".
+   Cách tay: Tạo mới → Import Excel → Import file → chọn file → Upload File.
 
 ## Quy tắc đang áp dụng
 - Kho gửi 2393, Đối tác VC 561, Hình thức VC 105, Số kiện 1, Kiểm đếm 1, Đóng kiện gỗ 0, Loại chứng từ 5.
@@ -25,4 +28,5 @@ Import file Excel của đối tác → xuất file bill đúng mẫu import h�
 
 ## Cấu trúc
 - `index.html` — giao diện + toàn bộ xử lý.
+- `bkd-logistic.js` — script chạy trong trang Logistic (nạp bằng bookmark): mở khung nổi, nhận file, tự import, đọc kết quả, tải PDF.
 - `lib/xlsx.full.min.js` — SheetJS 0.18.5 (đọc/ghi Excel, chạy offline).
