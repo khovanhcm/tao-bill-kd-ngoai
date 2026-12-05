@@ -259,7 +259,7 @@ async function readFile(f){
 const KEYS={
   po:[/^po$/,/^ma po$/,/^so po$/,/^po no/,/^po number/,/^ma don dat hang/,/^so don dat hang/,/\bpo\b/],
   hd:[/^so hoa don$/,/^so hd$/,/^hoa don$/,/^ma hoa don/,/^so hoa don/,/invoice/,/\bhd\b/],
-  sl:[/^sl$/,/^so luong$/,/^sl giao/,/^so luong giao/,/^qty/,/^quantity/,/^sl\b/,/so luong/],
+  sl:[/^tong sl/,/^tong so luong/,/^sl$/,/^so luong$/,/^sl giao/,/^so luong giao/,/^qty/,/^quantity/,/^sl\b/,/so luong/],
   kho:[/^ma kho$/,/^ma kho nhan/,/^kho nhan$/,/^ma sieu thi/,/^ma st$/,/^ma shop/,/^ma cua hang/,/^ma chi nhanh/,/^ma kho/,/dia chi giao hang/,/dia chi nhan/],
   sp:[/^ma san pham$/,/^ma sp$/,/^ma hang$/,/^ma hang hoa/,/^sku/,/^ma san pham/,/^ma vat tu/,/^ma sp\b/],
   shop:[/^ten shop$/,/^ten sieu thi/,/^ten kho/,/^ten cua hang/,/^ten st/],
@@ -290,6 +290,7 @@ const khoFromPO=po=>{const m=/^(\d+)PO/i.exec(po);return m?String(Number(m[1])):
 const tKey=t=>String(t).replace(/^(Tỉnh|Thành phố|TP\.?)\s+/i,'').trim();
 function build(pk){
   const {rows,d:{hi,c,start},n}=pk;
+  const slTotal=c.sl>=0&&/^tong/.test(norm((rows[hi]||[])[c.sl]));
   const map=new Map();let rowN=0;
   for(const r of rows.slice(start)){
     const po=poOf(r[c.po]);if(!po)continue;rowN++;
@@ -297,7 +298,7 @@ function build(pk){
     let b=map.get(po);
     if(!b){b={po,hd:cell(r,c.hd),kho,shop:cell(r,c.shop),ten:cell(r,c.ten),dt:cell(r,c.dt),sl:0,wf:0,wm:0,hasWf:false,wMiss:0,kien:1,dai:'',rong:'',cao:'',items:{},khoSet:new Set()};map.set(po,b)}
     if(!b.hd)b.hd=cell(r,c.hd);if(!b.shop)b.shop=cell(r,c.shop);if(!b.kho)b.kho=kho;if(!b.ten)b.ten=cell(r,c.ten);if(!b.dt)b.dt=cell(r,c.dt);
-    const q=Number(cell(r,c.sl).replace(/,/g,''))||0;b.sl+=q;if(kho)b.khoSet.add(kho);
+    const q=Number(cell(r,c.sl).replace(/,/g,''))||0;if(slTotal){(b.slv||(b.slv=[])).push(q)}else b.sl+=q;if(kho)b.khoSet.add(kho);
     const wf=cell(r,c.w).replace(',','.');const sp=cell(r,c.sp);
     {const key=sp||'(Không có mã SP)';b.items[key]=(b.items[key]||0)+q}
     if(wf!==''&&isFinite(Number(wf))){b.wf+=Number(wf);b.hasWf=true}
@@ -306,6 +307,8 @@ function build(pk){
     for(const k of ['dai','rong','cao']){const v=Number(cell(r,c[k]).replace(',','.'));if(!b[k]&&cell(r,c[k])!==''&&isFinite(v)&&v>0)b[k]=v}
   }
   sel=null;
+  // cột "Tổng SL": nếu mọi dòng cùng PO có cùng giá trị thì lấy 1 lần, khác nhau thì cộng
+  if(slTotal)for(const b of map.values()){const v=b.slv||[];const nz=v.filter(x=>x);b.sl=nz.length&&nz.every(x=>x===nz[0])?nz[0]:v.reduce((a,x)=>a+x,0)}
   bills=[...map.values()].map(b=>{
     b.w=b.hasWf?b.wf:(b.wMiss?'':b.wm);if(b.w!=='')b.w=Math.round(b.w*1000)/1000;
     const ktt=tuyen[b.kho]||'';const tinh=tinhMap[b.kho]||'';
