@@ -108,7 +108,7 @@
     out.errorCount = errs.length;
     out.errors = errs.slice(0, 30).map(function (e) {
       if (typeof e === 'string') return e;
-      var row = e.RowIndex || e.Row || e.STT || e.Index || '';
+      var row = e.CountIndex || e.RowIndex || e.Row || e.STT || e.Index || '';
       var msg = e.ErrorMessage || e.Message || e.Error || e.Note || '';
       if (!msg) { var o = {}; Object.keys(e).forEach(function (k) { if (e[k] !== null && e[k] !== '' && typeof e[k] !== 'object') o[k] = e[k]; }); msg = JSON.stringify(o).slice(0, 300); }
       return (row ? 'Dòng ' + row + ': ' : '') + msg;
