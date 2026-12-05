@@ -133,6 +133,7 @@ td input.ed{width:80px}td input.miss{border-color:var(--red)}
   <div class="stats" id="stats"></div>
   <div class="bar">
     <button class="btn y" id="exp" disabled>Xuất file Excel import</button>
+    <button class="btn g" id="sum" disabled>Xuất tổng SP theo KTT phát</button>
     <button class="btn" id="run" disabled hidden>Tạo bill trên Logistic</button>
     <span id="msg"></span>
   </div>
@@ -292,10 +293,11 @@ function build(pk){
     const po=poOf(r[c.po]);if(!po)continue;rowN++;
     const kho=cell(r,c.kho)||khoFromPO(po);
     let b=map.get(po);
-    if(!b){b={po,hd:cell(r,c.hd),kho,shop:cell(r,c.shop),ten:cell(r,c.ten),dt:cell(r,c.dt),sl:0,wf:0,wm:0,hasWf:false,wMiss:0,dai:'',rong:'',cao:'',khoSet:new Set()};map.set(po,b)}
+    if(!b){b={po,hd:cell(r,c.hd),kho,shop:cell(r,c.shop),ten:cell(r,c.ten),dt:cell(r,c.dt),sl:0,wf:0,wm:0,hasWf:false,wMiss:0,dai:'',rong:'',cao:'',items:{},khoSet:new Set()};map.set(po,b)}
     if(!b.hd)b.hd=cell(r,c.hd);if(!b.shop)b.shop=cell(r,c.shop);if(!b.kho)b.kho=kho;if(!b.ten)b.ten=cell(r,c.ten);if(!b.dt)b.dt=cell(r,c.dt);
     const q=Number(cell(r,c.sl).replace(/,/g,''))||0;b.sl+=q;if(kho)b.khoSet.add(kho);
     const wf=cell(r,c.w).replace(',','.');const sp=cell(r,c.sp);
+    {const key=sp||'(Không có mã SP)';b.items[key]=(b.items[key]||0)+q}
     if(wf!==''&&isFinite(Number(wf))){b.wf+=Number(wf);b.hasWf=true}
     if(sp in master)b.wm+=master[sp]*q;else b.wMiss++;
     for(const k of ['dai','rong','cao']){const v=Number(cell(r,c[k]).replace(',','.'));if(!b[k]&&cell(r,c[k])!==''&&isFinite(v)&&v>0)b[k]=v}
@@ -334,9 +336,9 @@ function render(keepKtt){
   const khoN=new Set(bs.map(b=>b.kho)).size,sp=bs.reduce((a,b)=>a+b.sl,0);
   const st=[[bs.length,'Bill (theo PO)'],[khoN,'Kho nhận'],[sp,'Tổng sản phẩm'],[noKtt,'Chưa có KTT phát cuối',noKtt],[noW,'Bill thiếu trọng lượng',noW],[multi,'PO nhiều kho nhận',multi]];
   $('stats').innerHTML=st.map(([n,l,w])=>`<div class="stat${w?' w':''}"><div class="n">${n.toLocaleString('vi-VN')}</div><div class="l">${l}</div></div>`).join('');
-  if(!bs.length){$('tb').innerHTML=`<tr><td colspan="13" class="empty">${all.length?'Chưa chọn KTT phát cuối nào.':'Không có dòng dữ liệu hợp lệ.'}</td></tr>`;$('exp').disabled=true;$('run').disabled=true;setMsg('');return}
+  if(!bs.length){$('tb').innerHTML=`<tr><td colspan="13" class="empty">${all.length?'Chưa chọn KTT phát cuối nào.':'Không có dòng dữ liệu hợp lệ.'}</td></tr>`;$('exp').disabled=true;$('run').disabled=true;$('sum').disabled=true;setMsg('');return}
   $('tb').innerHTML=bs.map((b,i)=>`<tr class="${!b.ktt||b.multiKho?'bad':''}"><td class="num">${i+1}</td><td>${esc(b.po)}</td><td>${esc(b.hd)}</td><td>${esc(b.tinh)||'<b>?</b>'}</td><td>${esc(b.kho)}</td><td>${esc(b.shop)}</td><td class="num">${b.sl}</td>${['w','dai','rong','cao'].map(k=>`<td><input class="ed${b[k]===''&&k==='w'?' miss':''}" type="number" min="0" step="any" data-po="${esc(b.po)}" data-f="${k}" value="${b[k]}" aria-label="${k} ${esc(b.po)}"></td>`).join('')}<td>${esc(b.ktt)||'<b>Không có</b>'}</td><td>${esc(b.note)}</td></tr>`).join('');
-  $('exp').disabled=false;$('run').disabled=!linked;
+  $('exp').disabled=false;$('sum').disabled=false;$('run').disabled=!linked;
   const warn=[];if(noW)warn.push(noW+' bill thiếu trọng lượng (để trống)');if(noKtt)warn.push(noKtt+' bill chưa map được KTT');
   setMsg(`Sẵn sàng xuất ${bs.length}/${all.length} bill theo KTT đã chọn`+(warn.length?' — lưu ý: '+warn.join('; '):''),warn.length?'':'ok');
 }
@@ -382,6 +384,37 @@ function showHist(){const h=hist();$('hTb').innerHTML=h.length?h.map(r=>`<tr cla
 function addHist(o){const h=hist();h.unshift(o);store.set('hist',JSON.stringify(h.slice(0,50)));showHist()}
 $('hClr').addEventListener('click',()=>{store.del('hist');showHist()});
 showHist();
+
+// ---- xuất tổng sản phẩm theo KTT phát ----
+$('sum').addEventListener('click',()=>{
+  const pk=picked();if(!pk.length){setMsg('Chưa chọn KTT phát cuối nào.','err');return}
+  const g=new Map();
+  for(const b of pk){const k=kttName(b);let x=g.get(k);if(!x){x={bill:0,kho:new Set(),tinh:new Set(),sl:0,w:0,wMiss:0,items:{}};g.set(k,x)}
+    x.bill++;x.kho.add(b.kho);if(b.tinh)x.tinh.add(b.tinh);x.sl+=b.sl;if(b.w==='')x.wMiss++;else x.w+=Number(b.w);
+    for(const [sp,q] of Object.entries(b.items||{}))x.items[sp]=(x.items[sp]||0)+q}
+  const keys=[...g.keys()].sort((a,b)=>a.localeCompare(b,'vi'));
+  const d=new Date(),p=n=>String(n).padStart(2,'0'),day=`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`;
+  const r2=v=>Math.round(v*1000)/1000;
+  const s1=[['TỔNG SẢN PHẨM THEO KTT PHÁT CUỐI'],[`Kho gửi: ${FIX.khogui} - ${SENDER} · Ngày ${day} · File: ${fileName||''}`],[],
+    ['STT','KTT phát cuối','Số bill (PO)','Số kho nhận','Tỉnh','Tổng sản phẩm','Tổng trọng lượng (kg)','Bill thiếu trọng lượng']];
+  const T={bill:0,kho:0,sl:0,w:0,m:0};
+  keys.forEach((k,i)=>{const x=g.get(k);s1.push([i+1,k,x.bill,x.kho.size,[...x.tinh].join(', '),x.sl,r2(x.w),x.wMiss]);T.bill+=x.bill;T.kho+=x.kho.size;T.sl+=x.sl;T.w+=x.w;T.m+=x.wMiss});
+  s1.push(['','TỔNG CỘNG',T.bill,T.kho,'',T.sl,r2(T.w),T.m]);
+  const s2=[['KTT phát cuối','Mã sản phẩm','Số lượng']];
+  for(const k of keys){const it=g.get(k).items;Object.keys(it).sort().forEach(sp=>s2.push([k,num(sp),it[sp]]));s2.push([k+' — Tổng','',g.get(k).sl])}
+  const s3=[['KTT phát cuối','Tỉnh','Kho nhận','Tên shop','PO','Số HĐ','Tổng SP','Trọng lượng (kg)']];
+  for(const k of keys)pk.filter(b=>kttName(b)===k).forEach(b=>s3.push([k,b.tinh,num(b.kho),b.shop,b.po,b.hd,b.sl,b.w]));
+  const wb=XLSX.utils.book_new();
+  const w1=XLSX.utils.aoa_to_sheet(s1);w1['!cols']=[{wch:6},{wch:40},{wch:12},{wch:12},{wch:40},{wch:14},{wch:18},{wch:18}];w1['!merges']=[{s:{r:0,c:0},e:{r:0,c:7}},{s:{r:1,c:0},e:{r:1,c:7}}];
+  const w2=XLSX.utils.aoa_to_sheet(s2);w2['!cols']=[{wch:44},{wch:18},{wch:10}];
+  const w3=XLSX.utils.aoa_to_sheet(s3);w3['!cols']=[{wch:40},{wch:24},{wch:10},{wch:40},{wch:22},{wch:12},{wch:9},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,w1,'Tổng theo KTT');XLSX.utils.book_append_sheet(wb,w2,'Chi tiết SP theo KTT');XLSX.utils.book_append_sheet(wb,w3,'Chi tiết bill');
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  const fn=`Tong_SP_theo_KTT_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`;
+  const url=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  setMsg(`Đã xuất tổng SP: ${keys.length} KTT, ${T.sl.toLocaleString('vi-VN')} sản phẩm → ${fn}`,'ok');
+});
 
 // ---- tự động trên Logistic (qua bookmark) ----
 const TOOL_URL='https://khovanhcm.github.io/tao-bill-kd-ngoai/';

@@ -8,6 +8,7 @@ Import file Excel của đối tác → xuất file bill đúng mẫu import h�
 2. Nhập Mã số nhân viên + SĐT (trang tự nhớ trên máy).
 3. Kéo thả file Excel đối tác (tự nhận cột PO / Mã PO / Số PO…, Số hóa đơn, SL, Mã kho, Mã SP, Trọng lượng…).
 4. Chọn KTT phát cuối, gán trọng lượng/kích thước nếu thiếu → **Xuất file Excel import**.
+   - **Xuất tổng SP theo KTT phát**: file Excel 3 sheet (Tổng theo KTT · Chi tiết SP theo KTT · Chi tiết bill), tính theo các KTT đang chọn.
 5. Tạo bill tự động (khuyên dùng):
    - Cài 1 lần: kéo nút "⚡ Tạo Bill KD" (mục 4 trên trang) lên thanh bookmark.
    - Mở Logistic → TransportShipping, đăng nhập → bấm bookmark → trang tạo bill mở dạng khung nổi trên Logistic.
