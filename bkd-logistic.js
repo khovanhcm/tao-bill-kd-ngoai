@@ -32,7 +32,9 @@
 
   var busy = false;
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-  var vis = function (e) { if (!e || !e.getClientRects().length) return false; var c = getComputedStyle(e); return c.visibility !== 'hidden' && c.display !== 'none' && Number(c.opacity) !== 0; };
+  // không dựa vào opacity/visibility vì khung có hiệu ứng mờ dần; ng-hide dùng display:none
+  var vis = function (e) { return !!(e && e.getClientRects().length && getComputedStyle(e).display !== 'none'); };
+  var importOpen = function (m) { try { return !!window.angular.element(m).scope().model.isOpenModalImport; } catch (e) { return /\bopen\b/.test(m.className); } };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
   // ---------- bảng trạng thái nhỏ góc phải ----------
@@ -129,8 +131,8 @@
       $$('a').filter(function (a) { return /Import (file|trực tiếp)/i.test(a.textContent); })[0];
     if (!openBtn) throw new Error('Không tìm thấy mục "Tạo mới → Import file". Giao diện Logistic có thể đã đổi.');
     var m0 = document.querySelector('.modal-import');
-    if (!(m0 && vis(m0) && /\bopen\b/.test(m0.className))) openBtn.click();
-    var modal = await waitFor(function () { var m = document.querySelector('.modal-import'); return vis(m) && /\bopen\b/.test(m.className) && m; }, 10000);
+    if (!(m0 && importOpen(m0))) openBtn.click();
+    var modal = await waitFor(function () { var m = document.querySelector('.modal-import'); return m && importOpen(m) && m; }, 10000);
     if (!modal) throw new Error('Khung Import không mở ra.');
 
     log('2/5 Đưa file ' + data.fileName + ' (' + data.billCount + ' bill) vào khung import…');
