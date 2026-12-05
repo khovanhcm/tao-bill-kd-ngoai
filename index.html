@@ -55,7 +55,7 @@ label{display:block;font-weight:bold;margin-bottom:4px}
   </div>
   <div class="hint" id="tengui"></div>
   <div class="fixed" aria-label="Giá trị cố định">
-    <span class="chip">Mã kho gửi <b>2393</b></span><span class="chip">Số kiện mặc định <b>1</b> (sửa được)</span>
+    <span class="chip">Mã kho gửi <b>2393</b></span><span class="chip">Người nhận (user) <b>58423</b></span><span class="chip">Số kiện mặc định <b>1</b> (sửa được)</span>
     <span class="chip">Đối tác VC <b>561</b></span><span class="chip">Hình thức VC <b>105</b></span><span class="chip">Nội dung <b>1</b></span>
     <span class="chip">Kiểm đếm <b>1</b></span><span class="chip">Đóng kiện gỗ <b>0</b></span><span class="chip">Loại chứng từ <b>5</b></span>
   </div>
@@ -182,7 +182,7 @@ td input.ed{width:80px}td input.miss{border-color:var(--red)}
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 {
-const FIX={khogui:'2393',sokien:1,dtvc:561,htvc:105,noidung:1,kiemdem:1,donggo:0,loaict:5};
+const FIX={khogui:'2393',nguoinhan:'58423',sokien:1,dtvc:561,htvc:105,noidung:1,kiemdem:1,donggo:0,loaict:5};
 const SENDER='HCM - Kho TT ĐMX Bình Dương';
 const HEAD=['Mã nhân viên gửi (Người gửi ngoài thì nhập 0)','Điện thoại nhân viên gửi','Mã kho gửi','Đối tác vận chuyển','Địa chỉ nhận/Kho Nhận','Mã phường/xã','Mã tỉnh thành','Họ tên người nhận','Điện thoại người nhận','Số kiện','Trọng lượng','Chiều dài(cm)','Chiều rộng(cm)','Chiều cao(cm)','Hình thức vận chuyển.','De','Ghi chú tên và số lượng sản phẩm gửi','Kiểm đếm \n 0.Không \n 1.Có','Đóng kiện gỗ / Xốp\n 0.Không \n 1.Có gỗ 2. Có xốp','Nội dung ghi chú trên bill','Loại chứng từ vận chuyển','Mã khách hàng','Tên người gửi','Điểm ghé NCC từ (chỉ đối tác 561)','Điểm ghé NCC đến (chỉ đối tác 561)','Chứng từ liên quan - PO (chỉ đối tác 561, nhiều PO cách nhau dấu phẩy)'];
 
@@ -367,7 +367,7 @@ function makeFile(){
   if(!msnv||!sdt){setMsg('Nhập Mã số nhân viên và Số điện thoại trước.','err');return null}
   const pk=picked();if(!pk.length){setMsg('Chưa chọn KTT phát cuối nào.','err');return null}
   // Thiếu họ tên / SĐT người nhận → điền thông tin người gửi
-  const aoa=[HEAD,...pk.map(b=>[num(msnv),sdt,num(mk),FIX.dtvc,num(b.kho),'','',b.ten||SENDER,b.dt||sdt,(b.kien||1),b.w,b.dai,b.rong,b.cao,FIX.htvc,FIX.noidung,b.note,FIX.kiemdem,FIX.donggo,b.note,FIX.loaict,num(mk),SENDER,'','',b.po])];
+  const aoa=[HEAD,...pk.map(b=>[num(msnv),sdt,num(mk),FIX.dtvc,num(b.kho),'','',num(FIX.nguoinhan),b.dt||sdt,(b.kien||1),b.w,b.dai,b.rong,b.cao,FIX.htvc,FIX.noidung,b.note,FIX.kiemdem,FIX.donggo,b.note,FIX.loaict,num(mk),SENDER,'','',b.po])];
   const ws=XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols']=HEAD.map((_,i)=>({wch:[7,16,1,4,13,20,22,25].includes(i)?22:i===16||i===19?48:12}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
