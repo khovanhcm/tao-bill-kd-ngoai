@@ -16,7 +16,7 @@ Import file Excel của đối tác → xuất file bill đúng mẫu import h�
    Cách tay: Tạo mới → Import Excel → Import file → chọn file → Upload File.
 
 ## Quy tắc đang áp dụng
-- Kho gửi 2393, Đối tác VC 561, Hình thức VC 105, Số kiện 1, Kiểm đếm 1, Đóng kiện gỗ 0, Loại chứng từ 5.
+- Kho gửi 2393, Đối tác VC 561, Hình thức VC 105, Số kiện mặc định 1 (sửa được từng bill, hoặc lấy cột Số kiện trong file), Kiểm đếm 1, Đóng kiện gỗ 0, Loại chứng từ 5.
 - Tên người gửi: "HCM - Kho TT ĐMX Bình Dương".
 - 1 PO = 1 bill. Thiếu Mã kho → lấy từ đầu mã PO (VD 00287PO… → kho 287).
 - Thiếu Họ tên / SĐT người nhận → điền Tên người gửi + SĐT người gửi.
