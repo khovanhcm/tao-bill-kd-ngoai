@@ -4,8 +4,31 @@
 (function () {
   'use strict';
   var TOOL_ORIGIN = 'https://khovanhcm.github.io';
-  if (window.__bkdLogisticLoaded) { panel('Đã sẵn sàng. Dùng cửa sổ "Tạo Bill KD Ngoài" để gửi file.'); return; }
+  var TOOL_URL = TOOL_ORIGIN + '/tao-bill-kd-ngoai/?from=logistic';
+  if (window.__bkdLogisticLoaded) { if (window.__bkdShow) window.__bkdShow(); return; }
   window.__bkdLogisticLoaded = true;
+
+  // ---------- khung nổi chứa trang Tạo Bill KD Ngoài ----------
+  function showTool() {
+    var o = document.getElementById('bkd-overlay');
+    if (!o) {
+      o = document.createElement('div');
+      o.id = 'bkd-overlay';
+      o.style.cssText = 'position:fixed;inset:12px;z-index:2147483646;background:#fff;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden;border-top:5px solid #f7c600';
+      var bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;gap:8px;align-items:center;background:#13306b;color:#fff;padding:6px 10px;font:bold 14px Arial,sans-serif';
+      bar.innerHTML = '<span style="flex:1">⚡ Tạo Bill KD Ngoài – chạy trên trang Logistic</span>';
+      var mk = function (t, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'background:#f7c600;color:#13306b;border:0;border-radius:6px;padding:6px 12px;font:bold 13px Arial;cursor:pointer'; b.onclick = fn; bar.appendChild(b); };
+      mk('Thu nhỏ (xem Logistic)', function () { o.style.display = 'none'; panel('Khung tạo bill đang ẩn. <a href="#" id="bkd-reopen" style="color:#f7c600">Mở lại</a>'); var r = document.getElementById('bkd-reopen'); if (r) r.onclick = function (e) { e.preventDefault(); showTool(); }; });
+      var f = document.createElement('iframe');
+      f.id = 'bkd-frame'; f.src = TOOL_URL; f.allow = 'clipboard-write';
+      f.style.cssText = 'flex:1;border:0;width:100%';
+      o.appendChild(bar); o.appendChild(f);
+      document.body.appendChild(o);
+    }
+    o.style.display = 'flex';
+  }
+  window.__bkdShow = showTool;
 
   var busy = false;
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -46,9 +69,14 @@
   }
 
   function ngDialog() {
-    try { return window.angular.element(document.body).injector().get('ngDialog'); } catch (e) { return null; }
+    var els = [document.querySelector('[ng-app]'), document.body, document.documentElement];
+    for (var i = 0; i < els.length; i++) { try { var inj = els[i] && window.angular.element(els[i]).injector(); if (inj && inj.has('ngDialog')) return inj.get('ngDialog'); } catch (e) {} }
+    return null;
   }
-  function closeDialogs() { var d = ngDialog(); if (d) try { d.closeAll(); } catch (e) {} }
+  function closeDialogs() {
+    var d = ngDialog(); if (d) try { d.closeAll(); } catch (e) {}
+    $$('.ngdialog .ngdialog-close').forEach(function (b) { try { b.click(); } catch (e) {} });
+  }
 
   function onPage() { return /\/TranportVoucher\/TransportShipping/i.test(location.pathname); }
 
@@ -160,17 +188,17 @@
     if (d.type === 'bkd-run') {
       if (busy) { send(reply, { type: 'bkd-result', runId: d.runId, error: 'Đang chạy một lượt khác, chờ xong rồi gửi lại.' }); return; }
       busy = true;
+      var ov = document.getElementById('bkd-overlay'); if (ov) ov.style.display = 'none';
       try {
         var res = await runImport(d, reply);
         send(reply, Object.assign({ type: 'bkd-result', runId: d.runId }, res));
       } catch (e) {
         panel('Lỗi: ' + (e && e.message || e), 'err');
         send(reply, { type: 'bkd-result', runId: d.runId, error: String(e && e.message || e) });
-      } finally { busy = false; }
+      } finally { busy = false; setTimeout(function () { showTool(); }, 2500); }
     }
   });
 
-  panel(onPage()
-    ? 'Đã kết nối. Trong cửa sổ "Tạo Bill KD Ngoài": import file → chọn KTT → bấm <b>Tạo bill trên Logistic</b>.'
-    : 'Bạn đang không ở trang TransportShipping. Mở <a style="color:#f7c600" href="/TranportVoucher/TransportShipping">Quản lý chứng từ vận chuyển</a> rồi bấm bookmark lại.', onPage() ? '' : 'err');
+  if (onPage()) showTool();
+  else panel('Bạn đang không ở trang TransportShipping. Mở <a style="color:#f7c600" href="/TranportVoucher/TransportShipping">Quản lý chứng từ vận chuyển</a> rồi bấm bookmark lại.', 'err');
 })();

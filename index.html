@@ -147,10 +147,10 @@ td input.ed{width:80px}td input.miss{border-color:var(--red)}
   </div>
   <ol class="steps">
     <li>Mở <a href="https://logistic.thegioididong.com/TranportVoucher/TransportShipping" target="_blank" rel="noopener">Quản lý chứng từ vận chuyển (TransportShipping)</a> và <b>đăng nhập</b>.</li>
-    <li>Trên trang đó bấm bookmark <b>⚡ Tạo Bill KD</b> → cửa sổ này mở ra, báo "Đã kết nối Logistic".</li>
+    <li>Trên trang đó bấm bookmark <b>⚡ Tạo Bill KD</b> → trang tạo bill mở dạng khung nổi ngay trên Logistic, báo "Đã kết nối Logistic".</li>
     <li>Import file Excel, chọn KTT → bấm <b>Tạo bill trên Logistic</b>. Trang tự kiểm tra số dòng, import, đọc kết quả và bấm <b>Tải file PDF chứng từ</b>.</li>
   </ol>
-  <div id="conn" class="hint">Chưa kết nối Logistic (mở trang này bằng bookmark từ tab Logistic). Vẫn có thể bấm "Xuất file Excel import" để import tay.</div>
+  <div id="conn" class="hint">Chưa kết nối Logistic (mở bằng bookmark ⚡ Tạo Bill KD trên trang Logistic). Vẫn có thể bấm "Xuất file Excel import" để import tay.</div>
   <div id="runMsg"></div>
   <div class="bar" style="margin-top:12px"><strong>Lịch sử (trên máy này)</strong><button class="btn g" id="hClr" type="button">Xoá lịch sử</button></div>
   <div class="tbl"><table>
@@ -384,10 +384,10 @@ showHist();
 // ---- tự động trên Logistic (qua bookmark) ----
 const TOOL_URL='https://khovanhcm.github.io/tao-bill-kd-ngoai/';
 const LOGI_ORIGIN='https://logistic.thegioididong.com';
-$('bm').href="javascript:(function(){var u='"+TOOL_URL+"';if(!/logistic\\.thegioididong\\.com$/.test(location.hostname)){alert('Hãy mở trang Logistic (TransportShipping), đăng nhập rồi bấm lại bookmark này.');return}window.open(u+'?from=logistic','bkd_tool','width=1280,height=900');var s=document.createElement('script');s.src=u+'bkd-logistic.js?v='+Date.now();document.body.appendChild(s)})()";
+$('bm').href="javascript:(function(){var u='"+TOOL_URL+"';if(!/logistic\\.thegioididong\\.com$/.test(location.hostname)){alert('Hãy mở trang Logistic (TransportShipping), đăng nhập rồi bấm lại bookmark này.');return}var s=document.createElement('script');s.src=u+'bkd-logistic.js?v='+Date.now();document.body.appendChild(s)})()";
 $('bm').addEventListener('click',e=>{e.preventDefault();alert('Kéo nút này lên thanh bookmark, rồi bấm nó khi đang ở trang Logistic.')});
 let linked=false,running=null;
-const logi=()=>{try{return window.opener&&!window.opener.closed?window.opener:null}catch(e){return null}};
+const logi=()=>{try{if(window.parent&&window.parent!==window)return window.parent;return window.opener&&!window.opener.closed?window.opener:null}catch(e){return null}};
 function setRun(t,c,html){const m=$('runMsg');m.className=c||'';if(html)m.innerHTML=html;else m.textContent=t}
 function hello(){const w=logi();if(!w||linked)return;try{w.postMessage({type:'bkd-hello'},LOGI_ORIGIN)}catch(e){}}
 if(logi()){let n=0;const iv=setInterval(()=>{if(linked||++n>40){clearInterval(iv);if(!linked)$('conn').textContent='Chưa nhận được phản hồi từ tab Logistic. Bấm lại bookmark trên trang Logistic.'}else hello()},500);hello()}
